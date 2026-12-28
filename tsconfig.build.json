@@ -1,0 +1,14 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": false,
+    "declaration": true,
+    "module": "esnext",
+    "rootDir": "src",
+    "outDir": "build",
+    "types": ["react"]
+  },
+  "include": ["src"],
+  "exclude": ["src/__tests__"]
+}

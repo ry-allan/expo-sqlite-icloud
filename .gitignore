@@ -1,0 +1,7 @@
+node_modules/
+build/
+packed/
+*.tgz
+.DS_Store
+.build/
+.oracle-gaps-*/
