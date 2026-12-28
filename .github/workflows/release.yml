@@ -16,6 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write # Push the release commit and tag.
+      id-token: write # Authenticate to npm via OIDC Trusted Publishing and emit provenance.
       issues: write # Comment on issues resolved by the release.
       pull-requests: write # Comment on pull requests included in the release.
     steps:
