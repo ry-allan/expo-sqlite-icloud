@@ -91,6 +91,7 @@ export default function RootLayout() {
 | `sync()`                                            | Syncs now. It never throws.                                                                            |
 | `setEnabled(on)`                                    | Remembered. Off leaves both the device and iCloud as they are.                                         |
 | `deleteCopy()`                                      | Deletes what is in iCloud, and turns it off on every device. What is on them stays.                    |
+| `getDiagnostic()`, `useCloudDiagnostic(cloud)`      | A short support code for the last unsuccessful sync (no account or row data), or `null`.               |
 | `getState()`, `subscribe()`, `useCloudState(cloud)` | One of these:                                                                                          |
 
 | State       |                                                                                                               |
