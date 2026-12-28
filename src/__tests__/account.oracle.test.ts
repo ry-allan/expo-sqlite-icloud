@@ -39,9 +39,10 @@ oracleProperty({
       },
     ],
   },
-  model({ annText, bobText }) {
+  model({ annText, bobText, signOutFirst }) {
     return {
       afterSwitch: {
+        signedOutState: signOutFirst ? 'signedOut' : 'synced',
         state: 'synced',
         annZoneSize: 1,
         bobZoneSize: 2,
@@ -56,6 +57,10 @@ oracleProperty({
         oneRows: [['a', annText]],
         twoRows: [['a', annText]],
       },
+      afterReenable: {
+        state: 'synced',
+        zoneSize: 1,
+      },
     };
   },
   async driver({ annText, bobText, signOutFirst }, observe) {
@@ -65,14 +70,17 @@ oracleProperty({
       one.db.prepare('INSERT INTO habits VALUES (?, ?)').run('a', annText);
       await one.cloud.sync();
 
+      let signedOutState = one.cloud.getState();
       if (signOutFirst) {
         apple.account = null;
         await one.cloud.sync();
+        signedOutState = one.cloud.getState();
       }
       apple.account = 'bob';
       one.db.prepare('INSERT INTO habits VALUES (?, ?)').run('b', bobText);
       await one.cloud.sync();
       observe('afterSwitch', {
+        signedOutState,
         state: one.cloud.getState(),
         annZoneSize: apple.zones.ann?.size ?? -1,
         bobZoneSize: apple.zones.bob?.size ?? -1,
@@ -95,6 +103,12 @@ oracleProperty({
         oneRows: alpha.all('habits'),
         twoRows: beta.all('habits'),
       });
+      alpha.cloud.setEnabled(true);
+      await alpha.cloud.sync();
+      observe('afterReenable', {
+        state: alpha.cloud.getState(),
+        zoneSize: apple.zones.ann?.size ?? -1,
+      });
     } finally {
       alpha.db.close();
       beta.db.close();
@@ -113,6 +127,12 @@ oracleProperty({
         law,
         observations.find(({ checkpoint }) => checkpoint === 'afterDelete')?.value,
         expected.afterDelete,
+      ) ??
+      differs(
+        'afterReenable',
+        law,
+        observations.find(({ checkpoint }) => checkpoint === 'afterReenable')?.value,
+        expected.afterReenable,
       ) ??
       pass
     );

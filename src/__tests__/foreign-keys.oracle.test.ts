@@ -44,11 +44,13 @@ oracleProperty({
   },
   model({ habitName, childDay, concurrentDay, value }) {
     return {
-      childOnly: { fkViolations: [], habits: [], days: [] },
+      childOnly: { fkViolations: [], habits: [], days: [], errors: 1 },
       afterParent: { fkViolations: [], habits: [['a', habitName]], days: [['a', childDay, value]] },
       concurrent: {
         oneFkViolations: [],
         twoFkViolations: [],
+        oneHabits: [],
+        oneDays: [],
         twoHabits: [['a', habitName]],
         twoHasChild: [['a', concurrentDay, value]],
       },
@@ -72,10 +74,13 @@ oracleProperty({
         ],
       ]);
       await two.cloud.sync();
+      // Syncing again while the child stays held must not repeat the same error.
+      await two.cloud.sync();
       observe('childOnly', {
         fkViolations: two.db.prepare('PRAGMA foreign_key_check').all(),
         habits: two.all('habits'),
         days: two.all('days'),
+        errors: two.errors.length,
       });
 
       apple.zones.ann.set(parentKey, {
@@ -98,6 +103,8 @@ oracleProperty({
       observe('concurrent', {
         oneFkViolations: one.db.prepare('PRAGMA foreign_key_check').all(),
         twoFkViolations: two.db.prepare('PRAGMA foreign_key_check').all(),
+        oneHabits: one.all('habits'),
+        oneDays: one.all('days'),
         twoHabits: two.all('habits'),
         twoHasChild: two.db
           .prepare('SELECT habit, day, value FROM days WHERE habit = ? AND day = ?')

@@ -19,7 +19,7 @@ const arbitrary = fc
 
 oracleProperty({
   id: 'echo-and-collision',
-  owns: ['src/store.ts#sending', 'src/store.ts#sent'],
+  owns: ['src/store.ts#take', 'src/store.ts#sending', 'src/store.ts#sent'],
   law: {
     statement:
       'Pulling back a device’s own acknowledged write never triggers onReceive, while a different device’s write with the exact same timestamp on a still-pending row is applied.',
@@ -40,28 +40,42 @@ oracleProperty({
   model({ localText, peerText }) {
     return {
       echo: {
-        rows: [['a', localText]],
+        rows: [['a', `${localText}!`]],
         received: [],
         waiting: [],
+        echoCount: 0,
+        resolveCalls: 0,
       },
       collision: {
         rows: [['a', peerText]],
         received: [['habits']],
+        waiting: [],
       },
     };
   },
   async driver({ localText, peerText }, observe) {
     resetCloudFixture();
-    const one = device();
+    let resolveCalls = 0;
+    const one = device({
+      resolve: () => {
+        resolveCalls++;
+        return undefined;
+      },
+    });
     try {
       one.db.prepare('INSERT INTO habits VALUES (?, ?)').run('a', localText);
       await one.cloud.sync();
-      // Pulls its own acknowledged write back from the cloud zone.
+      // Edit locally before pulling the echo so mine !== theirs; echo suppression must skip resolve.
+      one.db.prepare('UPDATE habits SET name = ? WHERE id = ?').run(`${localText}!`, 'a');
+      await one.cloud.sync();
+      // Pull the second write's own echo so _icloud_echo is emptied too.
       await one.cloud.sync();
       observe('echo', {
         rows: one.all('habits'),
         received: one.received,
         waiting: one.waiting(),
+        echoCount: Number(one.db.prepare('SELECT COUNT(*) AS count FROM _icloud_echo').get()?.count ?? -1),
+        resolveCalls,
       });
 
       resetCloudFixture();
@@ -89,6 +103,7 @@ oracleProperty({
         observe('collision', {
           rows: localEdit.all('habits'),
           received: localEdit.received,
+          waiting: localEdit.waiting(),
         });
       } finally {
         localEdit.db.close();
