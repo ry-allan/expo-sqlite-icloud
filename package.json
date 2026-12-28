@@ -28,7 +28,7 @@
     "format": "biome check --write",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --exclude '**/*.oracle.test.ts'",
-    "test:oracle": "oracle-gaps --package . --source src/store.ts --seed 20261228",
+    "test:oracle": "oracle-gaps --package . --source src/store.ts,src/index.ts --seed 20261228",
     "test:swift": "swift test",
     "build": "rm -rf build && tsc -p tsconfig.build.json",
     "prepack": "pnpm build"
