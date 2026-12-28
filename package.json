@@ -1,6 +1,6 @@
 {
   "name": "expo-sqlite-icloud",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Keeps the tables of an expo-sqlite database the same on all of somebody's devices, through their own iCloud.",
   "keywords": [
     "expo",
