@@ -13,7 +13,7 @@ const { apple, phone } = vi.hoisted(() => ({
     zones: {} as Record<string, Map<string, Item & { turn: number }> | null | undefined>,
     turn: 0,
     /** Throws this the next time something is asked. */
-    trouble: {} as Partial<Record<'account' | 'pull' | 'push' | 'subscribe', Trouble>>,
+    trouble: {} as Partial<Record<'account' | 'pull' | 'push' | 'subscribe' | 'remove', Trouble>>,
     before: {} as { push?: () => void },
     takes: Number.POSITIVE_INFINITY,
     /** Doesn't answer this. */
@@ -38,7 +38,7 @@ vi.mock('../native', () => {
   const fail = (code: string): never => {
     throw Object.assign(new Error(code), { code });
   };
-  const asked = async (what: 'account' | 'pull' | 'push' | 'subscribe') => {
+  const asked = async (what: 'account' | 'pull' | 'push' | 'subscribe' | 'remove') => {
     if (apple.silent === what) await new Promise(() => {});
     const code = apple.trouble[what];
     delete apple.trouble[what];
@@ -60,6 +60,7 @@ vi.mock('../native', () => {
         apple.subscriptions.push(apple.account);
       },
       async remove() {
+        await asked('remove');
         zone();
         apple.zones[apple.account ?? ''] = null;
       },

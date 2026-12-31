@@ -85,14 +85,14 @@ export default function RootLayout() {
 
 ### What you get
 
-|                                                     |                                                                                                        |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `start()`                                           | Syncs now, when the app opens or closes, after changes and when iOS says so. Gives back what stops it. |
-| `sync()`                                            | Syncs now. It never throws.                                                                            |
-| `setEnabled(on)`                                    | Remembered. Off leaves both the device and iCloud as they are.                                         |
-| `deleteCopy()`                                      | Deletes what is in iCloud, and turns it off on every device. What is on them stays.                    |
-| `getDiagnostic()`, `useCloudDiagnostic(cloud)`      | A short support code for the last unsuccessful sync (no account or row data), or `null`.               |
-| `getState()`, `subscribe()`, `useCloudState(cloud)` | One of these:                                                                                          |
+|                                                     |                                                                                                                                                             |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `start()`                                           | Syncs now, when the app opens or closes, after changes and when iOS says so. Gives back what stops it.                                                      |
+| `sync()`                                            | Syncs now. It never throws.                                                                                                                                 |
+| `setEnabled(on)`                                    | Remembered. Off leaves both the device and iCloud as they are.                                                                                              |
+| `deleteCopy({ requireAccount: true })`              | Deletes the iCloud copy and turns sync off on every device. Local rows stay. With `requireAccount: true`, rejects when signed out or iCloud is unsupported. |
+| `getDiagnostic()`, `useCloudDiagnostic(cloud)`      | A short support code for the last unsuccessful sync (no account or row data), or `null`.                                                                    |
+| `getState()`, `subscribe()`, `useCloudState(cloud)` | One of these:                                                                                                                                               |
 
 | State       |                                                                                                               |
 | ----------- | ------------------------------------------------------------------------------------------------------------- |

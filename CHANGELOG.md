@@ -2,4 +2,4 @@
 
 ### Bug Fixes
 
-* document diagnostics API in README ([f8011d7](https://github.com/ry-allan/expo-sqlite-icloud/commit/f8011d78d9de638faf119c5f0f5fe86812839708))
+- document diagnostics API in README ([f8011d7](https://github.com/ry-allan/expo-sqlite-icloud/commit/f8011d78d9de638faf119c5f0f5fe86812839708))

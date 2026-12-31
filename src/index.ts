@@ -318,9 +318,10 @@ export function createCloudSync({
     /** Off leaves what is in iCloud, and on this device, as it is. */
     setEnabled,
     /** Deletes what is in iCloud and turns it off, on every device. What is on them stays. Throws when iCloud can't be reached. */
-    async deleteCopy() {
+    async deleteCopy({ requireAccount = false } = {}) {
+      const account = Native ? await request('account', ICloud.account(place)) : null;
+      if (!account && requireAccount) throw new Error('An iCloud account is required');
       if (!Native) return;
-      const account = await request('account', ICloud.account(place));
       setEnabled(false);
       await running;
       await remove(account);

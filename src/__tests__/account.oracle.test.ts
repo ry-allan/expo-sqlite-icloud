@@ -2,6 +2,7 @@
  * This oracle owns account isolation and deleteCopy permanence.
  * Switching Apple Accounts must never write into the previous account's zone,
  * and deleteCopy must turn sync off across devices without removing local rows.
+ * It only says the copy is gone when it is, if an account is required.
  */
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
@@ -146,6 +147,82 @@ oracleProperty({
         trace.map((event) =>
           event.checkpoint === 'afterDelete' ? { ...event, value: { ...(event.value as object), oneRows: [] } } : event,
         ),
+    },
+  ],
+});
+
+const outcomes = 'deleteCopy with a required account only resolves once the copy is gone, and never removes local rows';
+
+oracleProperty({
+  id: 'confirmed-delete',
+  owns: ['src/index.ts#deleteCopy'],
+  law: {
+    statement:
+      'deleteCopy rejects when iCloud fails, and also when signed out if an account is required, which leaves sync as it was. The copy only goes when signed in and iCloud succeeds. Local rows always stay.',
+    authority: 'README.md (deleteCopy).',
+    limits: 'One device that has synced once. iCloud fails with Later.',
+  },
+  histories: {
+    arbitrary: fc.record({
+      text: fc.string({ maxLength: 30 }),
+      signedIn: fc.boolean(),
+      requireAccount: fc.boolean(),
+      fails: fc.boolean(),
+    }),
+    runs: 25,
+    fixedSeeds: [20261231],
+    fixed: [true, false].flatMap((signedIn) =>
+      [true, false].flatMap((requireAccount) =>
+        [true, false].map((fails) => ({
+          name: `${signedIn ? 'signed in' : 'signed out'}, account ${requireAccount ? '' : 'not '}required, iCloud ${fails ? 'fails' : 'works'}`,
+          history: { text: 'Read', signedIn, requireAccount, fails },
+        })),
+      ),
+    ),
+  },
+  model({ text, signedIn, requireAccount, fails }) {
+    const refused = !signedIn && requireAccount;
+    return {
+      resolved: signedIn ? !fails : !requireAccount,
+      state: refused ? 'synced' : 'off',
+      copyKept: !signedIn || fails,
+      rows: [['a', text]],
+    };
+  },
+  async driver({ text, signedIn, requireAccount, fails }, observe) {
+    resetCloudFixture();
+    const one = device();
+    try {
+      one.db.prepare('INSERT INTO habits VALUES (?, ?)').run('a', text);
+      await one.cloud.sync();
+      if (!signedIn) apple.account = null;
+      if (fails) apple.trouble.remove = 'Later';
+      const resolved = await one.cloud.deleteCopy(requireAccount ? { requireAccount } : undefined).then(
+        () => true,
+        () => false,
+      );
+      observe('deleted', {
+        resolved,
+        state: one.cloud.getState(),
+        copyKept: apple.zones.ann?.size === 1,
+        rows: one.all('habits'),
+      });
+    } finally {
+      one.db.close();
+    }
+  },
+  check(_, observations, expected) {
+    return (
+      differs('deleted', outcomes, observations.find(({ checkpoint }) => checkpoint === 'deleted')?.value, expected) ??
+      pass
+    );
+  },
+  calibrations: [
+    {
+      name: 'says it was deleted when it was not',
+      law: outcomes,
+      history: { fixed: 'signed out, account required, iCloud works' },
+      corrupt: (trace) => trace.map((event) => ({ ...event, value: { ...(event.value as object), resolved: true } })),
     },
   ],
 });
