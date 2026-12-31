@@ -718,3 +718,10 @@ test('background push reports noData, newData, and failed outcomes to iOS', asyn
   expect(apple.finishOutcomes).toEqual(['noData', 'newData', 'failed']);
   stop();
 });
+
+test('requiring an iCloud account never reports deletion when signed out', async () => {
+  const one = device();
+  apple.account = null;
+  await expect(one.cloud.deleteCopy({ requireAccount: true })).rejects.toThrow('An iCloud account is required');
+  expect(one.cloud.getState()).not.toBe('off');
+});
